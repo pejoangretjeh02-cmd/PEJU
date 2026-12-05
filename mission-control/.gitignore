@@ -1,0 +1,5 @@
+*.log
+PUBLIC_URL.txt
+watchdog-history.jsonl
+bin/
+data/token.json

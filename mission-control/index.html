@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mission Control — Tim AI</title>
+<style>
+:root{
+  --bg:#0a0a0b; --panel:#111113; --panel2:#17171a; --border:#232327; --border2:#2c2c31;
+  --text:#f4f4f5; --muted:#a1a1aa; --faint:#63636b;
+  --green:#34d399; --amber:#fbbf24; --red:#f87171; --blue:#60a5fa; --violet:#a78bfa;
+  --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;overflow:hidden;font-size:14px}
+a{color:var(--blue);text-decoration:none}
+/* sidebar */
+#sidebar{width:228px;flex:0 0 228px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 12px;gap:2px;z-index:20}
+#sidebar .brand{padding:2px 10px 16px;display:flex;align-items:center;gap:10px}
+#sidebar .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+#sidebar .brand b{font-size:15px;letter-spacing:.02em}
+#sidebar .brand small{display:block;color:var(--faint);font-size:11px;font-weight:400}
+.nav-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);padding:12px 10px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;color:var(--muted);cursor:pointer;font-size:13.5px;border:1px solid transparent;background:none;width:100%;text-align:left;font-family:inherit}
+.nav-item:hover{background:var(--panel2);color:var(--text)}
+.nav-item.active{background:var(--panel2);color:var(--text);border-color:var(--border)}
+.nav-item .ic{width:18px;text-align:center;font-size:14px}
+.nav-item .badge{margin-left:auto;background:var(--panel2);border:1px solid var(--border2);color:var(--muted);border-radius:999px;font-size:11px;padding:1px 7px}
+.nav-item.active .badge{background:#26262b;color:var(--text)}
+#sidebar .foot{margin-top:auto;padding:10px;border-top:1px solid var(--border);color:var(--faint);font-size:11.5px;line-height:1.5}
+/* main */
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+#topbar{height:56px;flex:0 0 56px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;padding:0 20px;background:rgba(17,17,19,.85);backdrop-filter:blur(8px)}
+#topbar h1{font-size:15px;font-weight:600}
+#topbar .clock{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+#topbar .spacer{flex:1}
+.btn{font-family:inherit;font-size:13px;border-radius:10px;padding:7px 14px;cursor:pointer;border:1px solid var(--border2);background:var(--panel2);color:var(--text);transition:.15s}
+.btn:hover{border-color:#3f3f46;background:#1e1e22}
+.btn.primary{background:#fafafa;color:#09090b;border-color:#fafafa;font-weight:600}
+.btn.primary:hover{background:#e4e4e7}
+.btn.danger{border-color:#7f1d1d;color:#fca5a5}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+#content{flex:1;overflow-y:auto;padding:22px}
+.view{display:none;max-width:1180px;margin:0 auto}
+.view.active{display:block}
+.view h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:4px 0 14px;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.card h3{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card .sub{color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.5}
+.card .big{font-size:26px;font-weight:650;margin-top:10px;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;font-size:11px;font-weight:600;padding:2px 9px;border:1px solid var(--border2);color:var(--muted);background:var(--panel2)}
+.pill .d{width:7px;height:7px;border-radius:50%}
+.pill.working{color:#6ee7b7}.pill.working .d{background:var(--green);box-shadow:0 0 6px var(--green)}
+.pill.idle{color:var(--muted)}.pill.idle .d{background:#52525b}
+.pill.paused{color:#fcd34d}.pill.paused .d{background:var(--amber)}
+.pill.on{color:#6ee7b7}.pill.off{color:var(--faint)}
+.pill.bad{color:#fca5a5}.pill.bad .d{background:var(--red)}
+.meter{height:8px;border-radius:99px;background:#26262b;overflow:hidden;margin-top:12px}
+.meter>i{display:block;height:100%;background:#3f3f46;border-radius:99px;transition:width .6s}
+.meter.hot>i{background:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--faint);font-weight:600;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--border)}
+td{padding:10px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:last-child td{border-bottom:none}
+.mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:12.5px}
+.muted{color:var(--muted)} .faint{color:var(--faint)} .small{font-size:12px}
+.tag{display:inline-block;background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:1px 7px;font-size:11.5px;color:var(--muted);margin:1px 2px 1px 0}
+.st-started{color:var(--blue)} .st-progress{color:var(--violet)} .st-done{color:var(--green)} .st-failed{color:var(--red)} .st-queued{color:var(--amber)}
+#logbox{background:#0d0d0f;border:1px solid var(--border);border-radius:var(--radius);padding:16px;height:calc(100vh - 190px);overflow-y:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.75}
+#logbox .lt{color:var(--faint)}
+/* office */
+#office-wrap{position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);background:#05060a;height:calc(100vh - 190px);min-height:420px}
+#office3d{position:absolute;inset:0}
+#office3d canvas{display:block}
+#office-hud{position:absolute;left:14px;top:14px;display:flex;gap:8px;flex-wrap:wrap;z-index:5}
+#office-hint{position:absolute;right:14px;bottom:12px;color:rgba(255,255,255,.55);font-size:12px;z-index:5;text-shadow:0 1px 4px #000}
+.chip{background:rgba(13,13,16,.82);border:1px solid var(--border2);border-radius:999px;padding:5px 12px;font-size:12px;color:var(--muted);backdrop-filter:blur(6px)}
+.chip b{color:var(--text)}
+.quickrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+input[type=text],select{background:var(--panel2);border:1px solid var(--border2);color:var(--text);border-radius:10px;padding:8px 12px;font-family:inherit;font-size:13px}
+input[type=text]:focus,select:focus{outline:none;border-color:#52525b}
+.formrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.formrow input{flex:1;min-width:200px}
+details.sched-sys{margin-top:18px}
+details.sched-sys summary{cursor:pointer;color:var(--muted);font-size:13px;padding:8px 0}
+.empty{color:var(--faint);padding:26px;text-align:center;border:1px dashed var(--border2);border-radius:var(--radius)}
+@media (max-width:760px){
+  #sidebar{display:none}
+  #content{padding:12px}
+  body.office-full{overflow:hidden}
+  body.office-full #content{padding:0}
+  body.office-full #office-wrap{position:fixed;inset:0;height:100dvh;min-height:0;border-radius:0;border:none;z-index:50}
+  body.office-full #topbar{display:none}
+  #logbox{height:calc(100dvh - 130px)}
+}
+</style>
+</head>
+<body>
+<aside id="sidebar">
+  <div class="brand"><span class="dot"></span><div><b>Mission Control</b><small>Tim AI &bull; Live</small></div></div>
+  <div class="nav-label">Kendali</div>
+  <button class="nav-item active" data-view="office"><span class="ic">🛰️</span>Virtual Office</button>
+  <button class="nav-item" data-view="agents"><span class="ic">🤖</span>Agent Overview</button>
+  <button class="nav-item" data-view="queue"><span class="ic">📥</span>Task Queue<span class="badge" id="queue-badge" style="display:none">0</span></button>
+  <div class="nav-label">Sistem</div>
+  <button class="nav-item" data-view="metrics"><span class="ic">📊</span>System Metrics</button>
+  <button class="nav-item" data-view="vps"><span class="ic">🖥️</span>VPS Status</button>
+  <button class="nav-item" data-view="schedules"><span class="ic">🗓️</span>Tugas Terjadwal</button>
+  <button class="nav-item" data-view="tokens"><span class="ic">🪙</span>Token Status</button>
+  <button class="nav-item" data-view="fleet"><span class="ic">🚀</span>Agent Fleet</button>
+  <button class="nav-item" data-view="log"><span class="ic">📡</span>Real-Time Log</button>
+  <div class="foot">Data nyata dari ledger lokal.<br>Tanpa simulasi, tanpa angka palsu.</div>
+</aside>
+<div id="main">
+  <header id="topbar">
+    <h1 id="view-title">Virtual Office</h1>
+    <span class="clock" id="clock">—</span>
+    <div class="spacer"></div>
+    <span class="pill" id="dispatch-pill"><span class="d" style="background:var(--green)"></span>Dispatch aktif</span>
+    <button class="btn danger" id="dispatch-btn">⏸ Pause Semua</button>
+  </header>
+  <div id="content">
+    <section class="view active" id="view-office">
+      <div id="office-wrap">
+        <div id="office3d"></div>
+        <div id="office-hud"></div>
+        <div id="office-hint">Seret untuk memutar • Scroll untuk zoom • Klik robot untuk pause/resume</div>
+      </div>
+    </section>
+    <section class="view" id="view-agents"><h2>Agent Overview</h2><div class="cards" id="agent-cards"></div></section>
+    <section class="view" id="view-queue">
+      <h2>Task Queue — Antrean Cepat</h2>
+      <div class="quickrow">
+        <button class="btn" data-quick="Riset mendalam topik berikut: ">🔍 Research</button>
+        <button class="btn" data-quick="Tulis/perbaiki kode untuk: ">💻 Coding</button>
+        <button class="btn" data-quick="Analisis visual/gambar berikut: ">👁️ Vision</button>
+        <button class="btn" data-quick="Buat desain untuk: ">🎨 Design</button>
+      </div>
+      <div class="formrow">
+        <input type="text" id="q-prompt" placeholder="Tulis tugas cepat…">
+        <select id="q-agent"></select>
+        <button class="btn primary" id="q-add">+ Antrekan</button>
+      </div>
+      <div class="card" style="padding:6px 18px"><table><thead><tr><th>Waktu</th><th>Tugas</th><th>Agent</th><th>Status</th></tr></thead><tbody id="queue-body"></tbody></table></div>
+    </section>
+    <section class="view" id="view-metrics"><h2>System Metrics — dari /proc, update 3 detik</h2><div class="cards" id="metric-cards"></div></section>
+    <section class="view" id="view-vps"><h2>VPS Status</h2><div class="cards" id="vps-cards"></div></section>
+    <section class="view" id="view-schedules"><h2>Tugas Terjadwal</h2><div id="sched-mine"></div><details class="sched-sys"><summary id="sched-sys-summary">Jadwal Sistem</summary><div id="sched-sys"></div></details></section>
+    <section class="view" id="view-tokens"><h2>Token Status</h2><div id="token-box"></div></section>
+    <section class="view" id="view-fleet"><h2>Agent Fleet</h2><div class="cards" id="fleet-cards"></div></section>
+    <section class="view" id="view-log"><h2>Real-Time Log — ledger tasks.jsonl</h2><div id="logbox"></div></section>
+  </div>
+</div>
+<script src="vendor/three.min.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const TITLES = { office:'Virtual Office', agents:'Agent Overview', queue:'Task Queue', metrics:'System Metrics', vps:'VPS Status', schedules:'Tugas Terjadwal', tokens:'Token Status', fleet:'Agent Fleet', log:'Real-Time Log' };
+let STATE = null;
+const prevTaskStatus = new Map(); // untuk deteksi transisi done (cheer hop)
+
+document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+function switchView(v) {
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'view-' + v));
+  $('#view-title').textContent = TITLES[v];
+  document.body.classList.toggle('office-full', v === 'office');
+  if (v === 'office') setTimeout(resizeOffice, 30);
+}
+setInterval(() => { $('#clock').textContent = new Date().toLocaleString('id-ID', { timeZone:'Asia/Jakarta', weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', second:'2-digit' }) + ' WIB'; }, 1000);
+
+/* ---------- helpers ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtBytes = b => { if (!b && b !== 0) return '—'; const u = ['B','KB','MB','GB','TB']; let i = 0; while (b >= 1024 && i < 4) { b /= 1024; i++; } return b.toFixed(b >= 100 ? 0 : 1) + ' ' + u[i]; };
+const fmtDur = s => { s = Math.floor(s || 0); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + ' hari ' : '') + h + ' jam ' + m + ' mnt'; };
+const fmtTime = ts => { try { return new Date(ts).toLocaleString('id-ID', { timeZone:'Asia/Jakarta', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }); } catch { return esc(ts); } };
+const statusPill = st => `<span class="pill ${st}"><span class="d"></span>${st}</span>`;
+async function post(url, body) { const r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }); return r.json(); }
+
+/* ---------- dispatch ---------- */
+$('#dispatch-btn').addEventListener('click', async () => {
+  if (!STATE) return;
+  await post('/api/dispatch', { paused: !STATE.dispatch_paused });
+  refresh();
+});
+
+/* ---------- queue ---------- */
+const AGENT_DEFAULTS = { Research:'Tono', Coding:'Dani', Vision:'Jaka', Design:'Mu' };
+document.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', () => {
+  const label = b.textContent.trim().split(' ').slice(1).join(' ');
+  $('#q-prompt').value = b.dataset.quick;
+  const sel = $('#q-agent'); if (AGENT_DEFAULTS[label]) sel.value = AGENT_DEFAULTS[label];
+  $('#q-prompt').focus();
+}));
+$('#q-add').addEventListener('click', async () => {
+  const prompt = $('#q-prompt').value.trim(); if (!prompt) return;
+  await post('/api/queue', { prompt, agent: $('#q-agent').value });
+  $('#q-prompt').value = ''; refresh();
+});
+$('#q-prompt').addEventListener('keydown', e => { if (e.key === 'Enter') $('#q-add').click(); });
+
+/* ---------- render ---------- */
+function render() {
+  if (!STATE) return;
+  // dispatch pill
+  const dp = $('#dispatch-pill');
+  dp.innerHTML = STATE.dispatch_paused ? '<span class="d" style="background:var(--amber)"></span>Dispatch PAUSE' : '<span class="d" style="background:var(--green)"></span>Dispatch aktif';
+  $('#dispatch-btn').textContent = STATE.dispatch_paused ? '▶ Resume Semua' : '⏸ Pause Semua';
+  // queue badge
+  const qOpen = STATE.queue.filter(q => q.status === 'queued').length;
+  const qb = $('#queue-badge'); qb.style.display = qOpen ? '' : 'none'; qb.textContent = qOpen;
+  // agent select
+  const sel = $('#q-agent');
+  if (!sel.options.length) STATE.agents.forEach(a => { const o = document.createElement('option'); o.value = a.id; o.textContent = a.id + ' — ' + a.role; sel.appendChild(o); });
+  // agent cards
+  $('#agent-cards').innerHTML = STATE.agents.map(a => `
+    <div class="card"><h3>${esc(a.id)} ${statusPill(a.status)}</h3><div class="sub">${esc(a.role)}</div>
+    ${a.active_tasks.length ? a.active_tasks.map(t => `<div style="margin-top:10px"><b>${esc(t.title)}</b><div class="sub">${esc(t.detail || '')}</div><div class="faint small mono">${esc(t.task_id)} • sejak ${fmtTime(t.ts)}</div></div>`).join('') : '<div class="sub" style="margin-top:10px">Tidak ada tugas aktif.</div>'}
+    <div style="margin-top:12px"><button class="btn sm" data-agent-toggle="${esc(a.id)}" data-paused="${a.paused}">${a.paused ? '▶ Resume' : '⏸ Pause'}</button></div></div>`).join('');
+  document.querySelectorAll('[data-agent-toggle]').forEach(b => b.addEventListener('click', async () => { await post('/api/agent', { id: b.dataset.agentToggle, paused: b.dataset.paused !== 'true' }); refresh(); }));
+  // queue table
+  $('#queue-body').innerHTML = STATE.queue.slice().reverse().map(q => `<tr><td class="mono faint">${fmtTime(q.ts)}</td><td>${esc(q.prompt)}</td><td>${esc(q.agent)}</td><td><span class="st-${esc(q.status)}">${esc(q.status)}</span></td></tr>`).join('') || '<tr><td colspan="4" class="faint">Antrean kosong.</td></tr>';
+  // metrics
+  const s = STATE.system;
+  $('#metric-cards').innerHTML = `
+    <div class="card"><h3>CPU Load</h3><div class="big">${s.cpu_pct}%</div><div class="sub">load avg ${s.load.join(' / ')} • ${s.cores} core</div><div class="meter ${s.cpu_pct >= 90 ? 'hot' : ''}"><i style="width:${s.cpu_pct}%"></i></div></div>
+    <div class="card"><h3>Memory (Container)</h3><div class="big">${fmtBytes(s.mem_container)}</div><div class="sub">jumlah RSS semua proses di container ini</div></div>
+    <div class="card"><h3>Uptime Proses Sistem</h3><div class="big">${fmtDur(s.uptime_sec)}</div><div class="sub">sejak boot host/container</div></div>`;
+  // vps — 7 kartu
+  const v = STATE.vps;
+  $('#vps-cards').innerHTML = `
+    <div class="card"><h3>💾 Disk</h3><div class="big">${fmtBytes(v.disk.used)} <span class="muted" style="font-size:15px">/ ${fmtBytes(v.disk.total)}</span></div><div class="sub">${v.disk.pct}% terpakai</div><div class="meter ${v.disk.pct >= 90 ? 'hot' : ''}"><i style="width:${v.disk.pct}%"></i></div></div>
+    <div class="card"><h3>🧠 CPU</h3><div class="big" style="font-size:17px;line-height:1.35">${esc(v.cpu_model)}</div><div class="sub">${v.cores} core • load ${v.load.join(' / ')}</div></div>
+    <div class="card"><h3>MEMORY (CONTAINER)</h3><div class="big">${fmtBytes(v.mem_container)}</div><div class="sub">container kita • host: ${fmtBytes(v.mem_host.used)} / ${fmtBytes(v.mem_host.total)} (di luar kendali)</div></div>
+    <div class="card"><h3>⏱️ Uptime Server</h3><div class="big">${fmtDur(v.uptime_sec)}</div><div class="sub">dari /proc/uptime</div></div>
+    <div class="card"><h3>🌐 Tunnel</h3><div style="margin-top:10px">${v.tunnel.url ? `<a href="${esc(v.tunnel.url)}" target="_blank" rel="noopener">${esc(v.tunnel.url)}</a>` : '<span class="muted">belum ada URL publik</span>'}</div><div style="margin-top:10px"><span class="pill ${v.tunnel.online ? 'on' : 'bad'}"><span class="d" style="background:${v.tunnel.online ? 'var(--green)' : 'var(--red)'}"></span>${v.tunnel.online ? 'ONLINE' : 'OFFLINE'}</span></div></div>
+    <div class="card"><h3>🐧 OS</h3><div class="big" style="font-size:17px;line-height:1.35">${esc(v.os)}</div><div class="sub">Node ${esc(navigator.userAgent.includes('Node') ? '' : '')}</div></div>
+    <div class="card"><h3>🐶 Watchdog</h3><div class="big" style="font-size:17px;line-height:1.35">${v.watchdog_last ? fmtTime(v.watchdog_last.ts) : '—'}</div><div class="sub">${v.watchdog_last ? esc(v.watchdog_last.event || '') + (v.watchdog_last.url ? ' • ' + esc(v.watchdog_last.url) : '') : 'belum pernah jalan'}</div></div>`;
+  // schedules
+  const schedTable = list => list.length ? `<div class="card" style="padding:6px 18px"><table><thead><tr><th>Nama</th><th>Jadwal</th><th>Berikutnya</th><th>Status</th></tr></thead><tbody>${list.map(x => `<tr><td><b>${esc(x.title)}</b><div class="faint small mono">${esc(x.id)}${x.owner ? ' • ' + esc(x.owner) : ''}</div></td><td>${esc(x.label)}</td><td class="mono">${x.next_iso ? fmtTime(x.next_iso) : '—'}</td><td><span class="pill ${x.enabled ? 'on' : 'off'}">${x.enabled ? 'ON' : 'OFF'}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Tidak ada jadwal.</div>';
+  $('#sched-mine').innerHTML = schedTable(STATE.schedules.filter(x => !x.is_system));
+  $('#sched-sys').innerHTML = schedTable(STATE.schedules.filter(x => x.is_system));
+  $('#sched-sys-summary').textContent = `Jadwal Sistem (${STATE.schedules.filter(x => x.is_system).length})`;
+  // tokens
+  $('#token-box').innerHTML = STATE.token
+    ? `<div class="cards"><div class="card"><h3>Pemakaian Token</h3><div class="big">${esc(STATE.token.used ?? '—')}</div><div class="sub">dari batas ${esc(STATE.token.limit ?? '—')} • reset ${esc(STATE.token.resets ?? '—')}</div></div></div>`
+    : `<div class="empty">Token status belum tersambung.<br><span class="small">Sambungkan dengan menulis <span class="mono">data/token.json</span> berisi {"used":…,"limit":…,"resets":"…"} — dashboard akan langsung menampilkannya, tanpa angka karangan.</span></div>`;
+  // fleet
+  $('#fleet-cards').innerHTML = STATE.agents.map(a => `<div class="card"><h3>${esc(a.id)} ${statusPill(a.status)}</h3><div class="sub">${esc(a.role)}</div><div style="margin-top:10px">${a.skills.map(x => `<span class="tag">${esc(x)}</span>`).join('')}</div></div>`).join('');
+  // log
+  $('#logbox').innerHTML = STATE.log.map(t => `<div><span class="lt">${fmtTime(t.ts)}</span> <b>${esc(t.agent)}</b> <span class="st-${esc(t.status)}">${esc(t.status)}</span> ${esc(t.title)} <span class="lt">${esc(t.detail || '')}</span></div>`).join('') || '<div class="lt">Ledger masih kosong.</div>';
+  // deteksi transisi selesai → cheer
+  for (const t of STATE.tasks) {
+    const prev = prevTaskStatus.get(t.task_id);
+    if (prev && prev !== 'done' && t.status === 'done') cheerAgent(t.agent);
+    prevTaskStatus.set(t.task_id, t.status);
+  }
+  syncRobots();
+}
+async function refresh() {
+  try { const r = await fetch('/api/state'); STATE = await r.json(); render(); } catch (e) { /* server belum siap */ }
+}
+refresh();
+setInterval(refresh, 3000);
+</script>
+<script>
+/* ================= VIRTUAL OFFICE 3D ================= */
+const AGENT_STYLE = {
+  Anca: { accent: 0x9aa7b8, body: 0xe8ecf1 },
+  Mu:   { accent: 0x8b5cf6, body: 0xe8ecf1 },
+  Cipu: { accent: 0xef4444, body: 0xe8ecf1 },
+  Jaka: { accent: 0x14b8a6, body: 0xe8ecf1 },
+  Tono: { accent: 0xf59e0b, body: 0xe8ecf1 },
+  Dani: { accent: 0x3b82f6, body: 0xe8ecf1 },
+};
+const ORDER = ['Anca', 'Mu', 'Cipu', 'Jaka', 'Tono', 'Dani'];
+let renderer, scene, camera, officeReady = false;
+const robots = {};   // id -> {group, parts, state, target, cheer, blink...}
+const camCtl = { theta: 0.0, phi: 1.05, radius: 10.5, tx: 0, ty: 1.0, tz: 0 };
+let codeTex, chartTex, codeCtx, chartCtx, chartPhase = 0;
+
+function mat(color, opts = {}) { return new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: .15, ...opts }); }
+function box(w, h, d, color, x = 0, y = 0, z = 0, opts) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, opts)); m.position.set(x, y, z); return m; }
+function cyl(rt, rb, h, color, x = 0, y = 0, z = 0, seg = 24) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color)); m.position.set(x, y, z); return m; }
+function sph(r, color, x = 0, y = 0, z = 0, opts) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), mat(color, opts)); m.position.set(x, y, z); return m; }
+
+function makeLabel(text) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 72;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(10,10,14,0.72)'; g.beginPath(); g.roundRect(28, 8, 200, 52, 14); g.fill();
+  g.font = '600 30px Inter, sans-serif'; g.fillStyle = '#f4f4f5'; g.textAlign = 'center'; g.fillText(text, 128, 45);
+  const tex = new THREE.CanvasTexture(c);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(1.15, .32, 1);
+  return sp;
+}
+
+function buildRobot(id) {
+  const st = AGENT_STYLE[id];
+  const g = new THREE.Group();
+  const parts = {};
+  // pedestal + torso + head
+  parts.base = cyl(.30, .36, .12, 0x2a2d34, 0, .06, 0); g.add(parts.base);
+  parts.body = box(.62, .72, .40, st.body, 0, .55, 0); parts.body.geometry = new THREE.BoxGeometry(.62, .72, .40); g.add(parts.body);
+  parts.chest = box(.30, .20, .02, st.accent, 0, .62, .21, { emissive: st.accent, emissiveIntensity: .35 }); g.add(parts.chest);
+  parts.head = new THREE.Group(); parts.head.position.set(0, 1.22, 0);
+  const skull = box(.54, .44, .46, st.body, 0, 0, 0); parts.head.add(skull);
+  parts.face = box(.44, .28, .02, 0x14161c, 0, -.02, .24); parts.head.add(parts.face);
+  parts.eyeL = sph(.045, 0x7dd3fc, -.11, 0, .26, { emissive: 0x38bdf8, emissiveIntensity: 1.4 }); parts.head.add(parts.eyeL);
+  parts.eyeR = sph(.045, 0x7dd3fc, .11, 0, .26, { emissive: 0x38bdf8, emissiveIntensity: 1.4 }); parts.head.add(parts.eyeR);
+  g.add(parts.head);
+  // arms
+  parts.armL = new THREE.Group(); parts.armL.position.set(-.38, .82, 0);
+  parts.armL.add(box(.13, .5, .13, st.body, 0, -.22, 0)); g.add(parts.armL);
+  parts.armR = new THREE.Group(); parts.armR.position.set(.38, .82, 0);
+  parts.armR.add(box(.13, .5, .13, st.body, 0, -.22, 0)); g.add(parts.armR);
+  // aksesori per peran
+  if (id === 'Mu') {
+    const beret = sph(.30, 0x7c3aed, .05, .27, 0); beret.scale.y = .38; parts.head.add(beret);
+    parts.tablet = box(.44, .32, .03, 0x1f2430, -.30, -.42, .12); parts.tablet.rotation.x = -.5; parts.armL.add(parts.tablet);
+    const stylus = cyl(.015, .015, .26, 0xd4d4d8, .05, -.48, .1); stylus.rotation.x = .8; parts.armR.add(stylus);
+  }
+  if (id === 'Cipu') {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(.30, .035, 10, 24, Math.PI), mat(0x1f2430));
+    band.position.set(0, .05, 0); band.rotation.z = 0; parts.head.add(band);
+    parts.head.add(cyl(.07, .07, .12, 0x1f2430, -.30, 0, 0)); parts.head.children[parts.head.children.length - 1].rotation.z = Math.PI / 2;
+    parts.head.add(cyl(.07, .07, .12, 0x1f2430, .30, 0, 0)); parts.head.children[parts.head.children.length - 1].rotation.z = Math.PI / 2;
+    parts.rec = sph(.05, 0xff2222, .18, .78, .22, { emissive: 0xff0000, emissiveIntensity: 2 }); g.add(parts.rec);
+  }
+  if (id === 'Jaka') {
+    const cam = cyl(.11, .13, .18, 0x1f2430, 0, 0, .30); cam.rotation.x = Math.PI / 2; parts.head.add(cam);
+    const lens = cyl(.07, .07, .03, 0x38bdf8, 0, 0, .40, 24); lens.rotation.x = Math.PI / 2; lens.material = mat(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: .8 }); parts.head.add(lens);
+    parts.eyeL.visible = parts.eyeR.visible = false;
+  }
+  if (id === 'Tono') {
+    const ant = cyl(.015, .015, .34, 0x9aa7b8, .18, .38, 0); ant.rotation.z = -.3; parts.head.add(ant);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.09, .018, 10, 24), mat(0xf59e0b));
+    ring.position.set(.26, .58, 0); parts.head.add(ring);
+    const glass = cyl(.085, .085, .005, 0xbfe3ff, .26, .58, 0); glass.material = mat(0xbfe3ff, { transparent: true, opacity: .45 }); parts.head.add(glass);
+  }
+  if (id === 'Dani') {
+    parts.kb = box(.56, .04, .20, 0x1f2430, 0, -.46, .22); parts.kb.rotation.x = -.25; g.add(parts.kb);
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 7; k++) parts.kb.add(box(.055, .012, .04, 0x3f4654, -.21 + k * .07, .026, -.06 + r * .06));
+  }
+  const label = makeLabel(id); label.position.set(0, 1.78, 0); g.add(label);
+  g.userData.id = id;
+  return { group: g, parts, mode: 'idle', cheer: 0, blinkT: Math.random() * 3, blink: 0, phase: Math.random() * 6.28 };
+}
+
+function deskSpot(i) { return { x: -4.4 + i * 1.76, z: 1.15 }; }
+function backSpot(i) { return { x: -4.4 + i * 1.76, z: -2.6 }; }
+
+function initOffice() {
+  const wrap = document.getElementById('office3d');
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  wrap.appendChild(renderer.domElement);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x05060a);
+  scene.fog = new THREE.Fog(0x05060a, 16, 30);
+  camera = new THREE.PerspectiveCamera(46, 1, .1, 100);
+  scene.add(new THREE.AmbientLight(0x8899bb, .55));
+  const key = new THREE.DirectionalLight(0xffffff, .85); key.position.set(4, 8, 6); scene.add(key);
+  const warm = new THREE.PointLight(0xffd9a0, .7, 12); warm.position.set(-3.5, 3.4, 2.5); scene.add(warm);
+  // lantai + dinding
+  const floor = box(15, .1, 10, 0x14151a, 0, -.05, 0); scene.add(floor);
+  const rug = box(11.5, .02, 3.4, 0x1b1e26, 0, .012, 1.0); scene.add(rug);
+  scene.add(box(15, 5.4, .1, 0x0d0e13, 0, 2.7, -4.6));
+  // jendela kota malam
+  const cityC = document.createElement('canvas'); cityC.width = 512; cityC.height = 256;
+  const cg = cityC.getContext('2d');
+  const grad = cg.createLinearGradient(0, 0, 0, 256); grad.addColorStop(0, '#060a1a'); grad.addColorStop(1, '#101a38'); cg.fillStyle = grad; cg.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 90; i++) { const w = 14 + Math.random() * 26, h = 40 + Math.random() * 130, x = Math.random() * 512; cg.fillStyle = '#0a0f22'; cg.fillRect(x, 256 - h, w, h);
+    for (let wy = 256 - h + 6; wy < 248; wy += 9) for (let wx = x + 3; wx < x + w - 3; wx += 7) if (Math.random() > .45) { cg.fillStyle = Math.random() > .25 ? '#ffd98a' : '#9fd8ff'; cg.fillRect(wx, wy, 3, 4); } }
+  cg.fillStyle = '#e8ecf5'; cg.beginPath(); cg.arc(448, 42, 15, 0, 7); cg.fill();
+  const cityTex = new THREE.CanvasTexture(cityC);
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 3.1), new THREE.MeshBasicMaterial({ map: cityTex }));
+  win.position.set(0, 2.9, -4.53); scene.add(win);
+  scene.add(box(7.9, .08, .06, 0x2c2f38, 0, 4.5, -4.5)); scene.add(box(7.9, .08, .06, 0x2c2f38, 0, 1.32, -4.5));
+  scene.add(box(.08, 3.2, .06, 0x2c2f38, -3.95, 2.9, -4.5)); scene.add(box(.08, 3.2, .06, 0x2c2f38, 3.95, 2.9, -4.5)); scene.add(box(.06, 3.2, .06, 0x2c2f38, 0, 2.9, -4.5));
+  // meja panjang + kursi + lampu status
+  scene.add(box(11.6, .09, 1.1, 0x23252d, 0, .78, 1.55));
+  for (let i = 0; i < 6; i++) { const s = deskSpot(i); scene.add(box(.5, .55, .5, 0x1a1c22, s.x, .3, 1.05)); }
+  window.__statusLamp = sph(.09, 0x34d399, 5.9, 3.4, -1.5, { emissive: 0x34d399, emissiveIntensity: 1.6 }); scene.add(window.__statusLamp);
+  scene.add(cyl(.03, .03, 3.3, 0x2c2f38, 5.9, 1.65, -1.5));
+  // tanaman
+  for (const px of [-5.9, 5.2]) {
+    scene.add(cyl(.22, .28, .4, 0x374151, px, .2, -3.4));
+    const fol = sph(.42, 0x2f7d4f, px, .85, -3.4); fol.scale.y = 1.25; scene.add(fol);
+    const fol2 = sph(.3, 0x359763, px + .25, .65, -3.3); scene.add(fol2);
+  }
+  // monitor kode (scrolling) + monitor chart (animasi)
+  codeCtx = document.createElement('canvas'); codeCtx.width = 256; codeCtx.height = 160;
+  codeTex = new THREE.CanvasTexture(codeCtx.getContext('2d').canvas);
+  chartCtx = document.createElement('canvas'); chartCtx.width = 256; chartCtx.height = 160;
+  chartTex = new THREE.CanvasTexture(chartCtx.getContext('2d').canvas);
+  function screen(tex, x, y, z, ry) {
+    const grp = new THREE.Group();
+    grp.add(box(1.7, 1.05, .05, 0x111318, 0, 0, 0));
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.58, .93), new THREE.MeshBasicMaterial({ map: tex }));
+    scr.position.z = .03; grp.add(scr);
+    grp.add(box(.08, .5, .08, 0x111318, 0, -.75, -.05));
+    grp.position.set(x, y, z); grp.rotation.y = ry; scene.add(grp);
+  }
+  screen(codeTex, -3.4, 1.65, -4.35, 0);
+  screen(chartTex, 3.4, 1.65, -4.35, 0);
+  // robot-robot
+  ORDER.forEach((id, i) => {
+    const r = buildRobot(id);
+    const b = backSpot(i);
+    r.group.position.set(b.x, 0, b.z);
+    r.target = { x: b.x, y: 0, z: b.z };
+    scene.add(r.group);
+    robots[id] = r;
+  });
+  // kontrol kamera: drag putar + scroll zoom
+  const el = renderer.domElement;
+  let drag = null, moved = 0;
+  el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; moved = 0; });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
+    camCtl.theta -= dx * .005; camCtl.phi = Math.max(.45, Math.min(1.35, camCtl.phi - dy * .004));
+    drag = { x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener('pointerup', e => {
+    if (drag && moved < 6) clickRobot(e);
+    drag = null;
+  });
+  el.addEventListener('wheel', e => { e.preventDefault(); camCtl.radius = Math.max(5.5, Math.min(17, camCtl.radius + e.deltaY * .01)); }, { passive: false });
+  resizeOffice();
+  officeReady = true;
+  animateOffice();
+}
+function resizeOffice() {
+  if (!renderer) return;
+  const wrap = document.getElementById('office-wrap');
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resizeOffice);
+
+const ray = new THREE.Raycaster(), mouseV = new THREE.Vector2();
+function clickRobot(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouseV.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  ray.setFromCamera(mouseV, camera);
+  const groups = ORDER.map(id => robots[id].group);
+  const hits = ray.intersectObjects(groups, true);
+  if (!hits.length) return;
+  let o = hits[0].object;
+  while (o && !o.userData.id) o = o.parent;
+  if (!o) return;
+  const a = (STATE?.agents || []).find(x => x.id === o.userData.id);
+  if (a) { post('/api/agent', { id: a.id, paused: !a.paused }).then(refresh); }
+}
+
+function drawMonitors(t) {
+  const g = codeCtx.getContext('2d');
+  g.fillStyle = '#0b1020'; g.fillRect(0, 0, 256, 160);
+  g.font = '10px monospace';
+  const lines = ['const agent = await spawn(task);', '  if (queue.length) dispatch();', 'render(frame); // 60fps', 'await qc.check(frame_042);', 'ledger.append({status:"done"});', 'const chart = metrics.cpu();', 'tunnel.watchdog.ping();', 'export default missionControl;', 'while (true) { await tick(); }', 'if (paused) return idle();'];
+  const off = Math.floor(t / 400) % lines.length;
+  for (let i = 0; i < 9; i++) {
+    g.fillStyle = ['#7dd3fc', '#a5b4fc', '#6ee7b7', '#f0abfc'][(i + off) % 4];
+    g.fillText(lines[(i + off) % lines.length], 10, 22 + i * 16);
+  }
+  codeTex.needsUpdate = true;
+  const c = chartCtx.getContext('2d');
+  c.fillStyle = '#0b1020'; c.fillRect(0, 0, 256, 160);
+  c.strokeStyle = '#22304a'; for (let y = 20; y < 160; y += 28) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y); c.stroke(); }
+  c.strokeStyle = '#34d399'; c.lineWidth = 2; c.beginPath();
+  for (let x = 0; x <= 256; x += 8) { const y = 84 - Math.sin(x * .045 + chartPhase) * 30 - Math.sin(x * .013 + chartPhase * .6) * 14; x === 0 ? c.moveTo(x, y) : c.lineTo(x, y); }
+  c.stroke(); chartPhase += .05;
+  c.fillStyle = '#6ee7b7'; c.font = '11px monospace'; c.fillText('CPU ' + (STATE ? STATE.system.cpu_pct : 0) + '%', 10, 18);
+  chartTex.needsUpdate = true;
+}
+
+let lastT = performance.now();
+function animateOffice() {
+  requestAnimationFrame(animateOffice);
+  const now = performance.now();
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  const t = now / 1000;
+  camera.position.set(
+    camCtl.tx + camCtl.radius * Math.sin(camCtl.phi) * Math.sin(camCtl.theta),
+    camCtl.ty + camCtl.radius * Math.cos(camCtl.phi),
+    camCtl.tz + camCtl.radius * Math.sin(camCtl.phi) * Math.cos(camCtl.theta));
+  camera.lookAt(camCtl.tx, camCtl.ty, camCtl.tz);
+  if (window.__statusLamp && STATE) {
+    const col = STATE.dispatch_paused ? 0xf59e0b : 0x34d399;
+    window.__statusLamp.material.color.setHex(col); window.__statusLamp.material.emissive.setHex(col);
+  }
+  drawMonitors(now);
+  for (const id of ORDER) {
+    const r = robots[id]; if (!r) continue;
+    const g = r.group, p = r.parts;
+    // transisi posisi smooth
+    g.position.x += (r.target.x - g.position.x) * Math.min(1, dt * 3.2);
+    g.position.z += (r.target.z - g.position.z) * Math.min(1, dt * 3.2);
+    let baseY = r.target.y;
+    if (r.cheer > 0) { r.cheer -= dt; baseY += Math.abs(Math.sin((1.2 - r.cheer) * 9)) * .38 * Math.max(0, r.cheer); }
+    g.position.y += (baseY + Math.sin(t * 1.6 + r.phase) * .02 - g.position.y) * Math.min(1, dt * 8);
+    g.rotation.y = r.mode === 'working' ? Math.PI : Math.sin(t * .5 + r.phase) * .14;
+    // animasi per status
+    if (r.mode === 'working' && !r.pausedNow) {
+      if (id === 'Mu') { // menggambar
+        p.armR.rotation.x = -1.1 + Math.sin(t * 3.1) * .28; p.armR.rotation.z = Math.cos(t * 2.3) * .22;
+        p.armL.rotation.x = -.55;
+      } else { // mengetik
+        p.armL.rotation.x = -.95 + Math.sin(t * 9 + r.phase) * .16;
+        p.armR.rotation.x = -.95 + Math.cos(t * 9 + r.phase) * .16;
+      }
+      p.head.rotation.x = .14;
+    } else if (r.mode === 'paused' || r.pausedNow) {
+      p.armL.rotation.x *= .9; p.armR.rotation.x *= .9;
+      p.head.rotation.x = .3; // menunduk
+    } else { // idle sway
+      p.armL.rotation.x = Math.sin(t * 1.4 + r.phase) * .07;
+      p.armR.rotation.x = Math.cos(t * 1.4 + r.phase) * .07;
+      p.head.rotation.x = 0;
+    }
+    if (p.rec) p.rec.material.emissiveIntensity = (Math.sin(t * 4) > 0) ? 2.2 : .25;
+    // kedip
+    r.blinkT -= dt;
+    if (r.blinkT <= 0) { r.blink = .13; r.blinkT = 2 + Math.random() * 3.5; }
+    if (r.blink > 0) { r.blink -= dt; const s = r.blink > .065 ? .12 : 1; p.eyeL.scale.y = p.eyeR.scale.y = s; }
+  }
+  renderer.render(scene, camera);
+}
+
+function syncRobots() {
+  if (!officeReady || !STATE) return;
+  const hud = document.getElementById('office-hud');
+  hud.innerHTML = STATE.agents.map(a => `<span class="chip"><b>${esc(a.id)}</b> · ${a.status === 'working' ? '🟢 kerja' : a.status === 'paused' ? '⏸ pause' : '⚪ idle'}${a.active_tasks.length ? ' — ' + esc(a.active_tasks[0].title) : ''}</span>`).join('');
+  STATE.agents.forEach((a, i) => {
+    const r = robots[a.id]; if (!r) return;
+    r.pausedNow = a.status === 'paused';
+    if (a.status === 'working') { const s = deskSpot(i); r.target = { x: s.x, y: -.18, z: .62 }; r.mode = 'working'; }
+    else if (a.status === 'paused') { r.mode = 'paused'; }
+    else { const s = backSpot(i); r.target = { x: s.x, y: 0, z: s.z }; r.mode = 'idle'; }
+  });
+}
+function cheerAgent(id) { const r = robots[id]; if (r) r.cheer = 1.2; }
+try { initOffice(); } catch (e) { document.getElementById('office-hint').textContent = '3D tidak tersedia: ' + e.message; }
+</script>
+</body>
+</html>
